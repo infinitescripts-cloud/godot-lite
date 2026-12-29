@@ -1375,6 +1375,15 @@
 		<member name="network/language_server/use_thread" type="bool" setter="" getter="">
 			If [code]true[/code] the language server will run in a separate thread, if [code]false[/code] it will run on the main thread.
 		</member>
+		<member name="network/mcp/enabled" type="bool" setter="" getter="">
+			If [code]true[/code], the editor runs a built-in MCP (Model Context Protocol) server on [code]127.0.0.1[/code] so that AI clients can read and write project files and run the project.
+		</member>
+		<member name="network/mcp/port" type="int" setter="" getter="">
+			The port used by the built-in MCP server.
+		</member>
+		<member name="network/mcp/token" type="String" setter="" getter="">
+			The secret that MCP clients must send as a bearer token. It is generated when the server first starts.
+		</member>
 		<member name="network/tls/editor_tls_certificates" type="String" setter="" getter="">
 			The TLS certificate bundle to use for HTTP requests made within the editor (e.g. from the Asset Store tab). If left empty, the [url=https://github.com/godotengine/godot/blob/master/thirdparty/certs/ca-bundle.crt]included Mozilla certificate bundle[/url] will be used.
 		</member>
