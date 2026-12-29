@@ -30,6 +30,8 @@
 
 #include "editor_mcp_server.h"
 
+#include "godot_lite_skills.h"
+
 #include "core/io/dir_access.h"
 #include "core/io/file_access.h"
 #include "core/io/json.h"
@@ -108,7 +110,7 @@ static Dictionary _make_tool(const String &p_name, const String &p_description, 
 	return tool;
 }
 
-Array EditorMCPServer::_list_tools() const {
+Array EditorMCPServer::list_tools() {
 	Array tools;
 	tools.push_back(_make_tool("list_files", "List the files in the open project."));
 	tools.push_back(_make_tool("read_file", "Read a text file from the project.", { "path" }));
@@ -116,12 +118,12 @@ Array EditorMCPServer::_list_tools() const {
 	tools.push_back(_make_tool("get_scene_tree", "Show the node tree of the scene being edited."));
 	tools.push_back(_make_tool("run_project", "Run the project's main scene."));
 	tools.push_back(_make_tool("stop_project", "Stop the running project."));
-	tools.push_back(_make_tool("list_skills", "List the project's skills (instructions in res://skills)."));
+	tools.push_back(_make_tool("list_skills", "List the skills: built-in ones and those in res://skills."));
 	tools.push_back(_make_tool("read_skill", "Read one skill by name.", { "name" }));
 	return tools;
 }
 
-String EditorMCPServer::_call_tool(const String &p_name, const Dictionary &p_args, bool &r_error) {
+String EditorMCPServer::call_tool(const String &p_name, const Dictionary &p_args, bool &r_error) {
 	r_error = false;
 
 	if (p_name == "list_files") {
@@ -161,6 +163,14 @@ String EditorMCPServer::_call_tool(const String &p_name, const Dictionary &p_arg
 			return "Wrote " + path;
 		}
 
+		if (p_name == "read_skill" && !FileAccess::exists(path)) {
+			for (const GodotLiteSkill &skill : GODOT_LITE_SKILLS) {
+				if (path.get_file().get_basename() == skill.name) {
+					return String::utf8(skill.content);
+				}
+			}
+		}
+
 		Ref<FileAccess> file = FileAccess::open(path, FileAccess::READ);
 		if (file.is_null() || file->get_length() > MAX_REQUEST_BYTES) {
 			r_error = true;
@@ -187,10 +197,13 @@ String EditorMCPServer::_call_tool(const String &p_name, const Dictionary &p_arg
 	}
 	if (p_name == "list_skills") {
 		Array skills;
+		for (const GodotLiteSkill &skill : GODOT_LITE_SKILLS) {
+			skills.push_back(skill.name);
+		}
 		Ref<DirAccess> dir = DirAccess::open(SKILLS_DIR);
 		if (dir.is_valid()) {
 			for (const String &file : dir->get_files()) {
-				if (file.ends_with(".md")) {
+				if (file.ends_with(".md") && !skills.has(file.get_basename())) {
 					skills.push_back(file.get_basename());
 				}
 			}
@@ -221,15 +234,16 @@ Dictionary EditorMCPServer::_handle_rpc(const Dictionary &p_request) {
 		result["protocolVersion"] = "2025-03-26";
 		result["capabilities"] = capabilities;
 		result["serverInfo"] = info;
+		result["instructions"] = "Call read_skill with name start_here before working.";
 	} else if (method == "tools/list") {
-		result["tools"] = _list_tools();
+		result["tools"] = list_tools();
 	} else if (method == "tools/call") {
 		const Variant raw_args = params.get("arguments", Dictionary());
 		const Dictionary args = raw_args.get_type() == Variant::DICTIONARY ? Dictionary(raw_args) : Dictionary();
 		bool is_error = false;
 		Dictionary content;
 		content["type"] = "text";
-		content["text"] = _call_tool(params.get("name", ""), args, is_error);
+		content["text"] = call_tool(params.get("name", ""), args, is_error);
 		Array contents;
 		contents.push_back(content);
 		result["content"] = contents;
@@ -313,10 +327,10 @@ bool EditorMCPServer::_poll_client(Client &r_client) {
 		}
 		r_client.in.resize(old_size + received);
 
-		const uint8_t *data = r_client.in.ptr();
+		const uint8_t *bytes = r_client.in.ptr();
 		int body_start = -1;
 		for (int i = 0; i + 3 < r_client.in.size(); i++) {
-			if (data[i] == '\r' && data[i + 1] == '\n' && data[i + 2] == '\r' && data[i + 3] == '\n') {
+			if (bytes[i] == '\r' && bytes[i + 1] == '\n' && bytes[i + 2] == '\r' && bytes[i + 3] == '\n') {
 				body_start = i + 4;
 				break;
 			}
@@ -324,7 +338,7 @@ bool EditorMCPServer::_poll_client(Client &r_client) {
 		if (body_start < 0) {
 			return true;
 		}
-		const String head = String::utf8((const char *)data, body_start);
+		const String head = String::utf8((const char *)bytes, body_start);
 		int length = 0;
 		for (const String &line : head.split("\r\n")) {
 			if (line.to_lower().begins_with("content-length:")) {
@@ -337,7 +351,7 @@ bool EditorMCPServer::_poll_client(Client &r_client) {
 		if (r_client.in.size() - body_start < length) {
 			return true;
 		}
-		_handle_request(r_client, head, String::utf8((const char *)data + body_start, length));
+		_handle_request(r_client, head, String::utf8((const char *)bytes + body_start, length));
 	}
 
 	int sent = 0;

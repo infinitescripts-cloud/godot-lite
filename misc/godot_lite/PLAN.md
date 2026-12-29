@@ -3,14 +3,16 @@
 A phone-friendly Godot editor with a built-in MCP server and project skills.
 "Godot Lite" is a working name; ask the Godot Foundation before releasing under it.
 
-## Phone UI (not implemented yet)
+## Phone UI (first version in `editor/godot_lite/`, untested)
 - One panel at a time, bottom tabs: Scene, Script, Files, AI, More.
 - Run button always at the top. Touch targets of at least 48 dp.
 - Scene: Move/Rotate/Scale/Undo bar and a pull-up node list.
 - Script: symbol row above the keyboard.
 - AI: chat, changes applied only after the user taps Apply.
 
-Order of work:
+Still to do: Move/Rotate/Scale bar, node sheet, symbol row, diff view.
+
+Original order of work:
 1. Detect portrait phones in the Android editor and switch to a "compact" layout.
 2. Bottom tab bar in `editor/editor_node.cpp`, reusing the existing docks.
 3. Scene toolbar and node sheet.

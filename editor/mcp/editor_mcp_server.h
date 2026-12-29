@@ -61,8 +61,11 @@ class EditorMCPServer : public EditorPlugin {
 	void _respond(Client &r_client, const String &p_status, const String &p_body = String());
 
 	Dictionary _handle_rpc(const Dictionary &p_request);
-	Array _list_tools() const;
-	String _call_tool(const String &p_name, const Dictionary &p_args, bool &r_error);
+
+public:
+	// Shared with the in-editor AI chat.
+	static Array list_tools();
+	static String call_tool(const String &p_name, const Dictionary &p_args, bool &r_error);
 
 protected:
 	void _notification(int p_what);

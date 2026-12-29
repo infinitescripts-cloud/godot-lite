@@ -1008,6 +1008,7 @@ public:
 	bool is_project_exporting() const;
 
 	Control *get_gui_base() { return gui_base; }
+	VBoxContainer *get_main_vbox() { return main_vbox; }
 
 	void save_scene_to_path(String p_file, bool p_with_preview = true) {
 		if (p_with_preview) {
